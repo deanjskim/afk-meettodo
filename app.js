@@ -93,11 +93,14 @@
     checkBtn.disabled = true;
     const label = checkBtn.textContent;
     checkBtn.textContent = "점검 중…";
+    const t0 = performance.now();
     const ai = await askAI(rubric, draft);
     lastReport = ai ? E.mergeAI(base, ai, draft) : base;
     checkBtn.disabled = false;
     checkBtn.textContent = label;
     render(lastReport, ai ? "ai" : "rule");
+    const secs = (performance.now() - t0) / 1000;
+    $("timing").textContent = `⏱ 기준 ${lastReport.results.length}개를 ${secs < 0.1 ? "0.1초 이내에" : secs.toFixed(1) + "초 만에"} 점검했어요`;
     $("result").scrollIntoView({ behavior: "smooth", block: "start" });
   });
 

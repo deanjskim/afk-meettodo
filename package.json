@@ -1,0 +1,7 @@
+{
+  "name": "rubric-check",
+  "private": true,
+  "description": "제출 전 루브릭 셀프 채점 — 2026 DevFest AFK",
+  "scripts": { "test": "node test.js" },
+  "engines": { "node": ">=18" }
+}
