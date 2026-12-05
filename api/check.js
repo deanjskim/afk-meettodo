@@ -6,7 +6,7 @@ const E = require("../engine.js");
 module.exports = async (req, res) => {
   if (req.method !== "POST") return res.status(405).json({ error: "POST only" });
   const key = process.env.GEMINI_API_KEY;
-  if (!key) return res.status(503).json({ error: "AI not configured" });
+  if (!key) return res.status(200).json({ items: [], engine: "none" });
 
   let body = req.body;
   if (typeof body === "string") { try { body = JSON.parse(body); } catch (e) { body = {}; } }
