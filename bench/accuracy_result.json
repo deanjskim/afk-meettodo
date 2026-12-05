@@ -1,0 +1,76 @@
+{
+  "drafts": 224,
+  "generated": "2026-12-05",
+  "rows": [
+    {
+      "group": "all/all",
+      "judgments": 1248,
+      "gapDetection": "752/752 (100%)",
+      "falseAlarm": "144/496 (29%)",
+      "exactMatch": "81.3%"
+    },
+    {
+      "group": "all/code",
+      "judgments": 352,
+      "gapDetection": "288/288 (100%)",
+      "falseAlarm": "0/64 (0%)",
+      "exactMatch": "99.7%"
+    },
+    {
+      "group": "all/rule",
+      "judgments": 896,
+      "gapDetection": "464/464 (100%)",
+      "falseAlarm": "144/432 (33.3%)",
+      "exactMatch": "74.1%"
+    },
+    {
+      "group": "paraphrase/all",
+      "judgments": 624,
+      "gapDetection": "376/376 (100%)",
+      "falseAlarm": "144/248 (58.1%)",
+      "exactMatch": "69.9%"
+    },
+    {
+      "group": "paraphrase/code",
+      "judgments": 176,
+      "gapDetection": "144/144 (100%)",
+      "falseAlarm": "0/32 (0%)",
+      "exactMatch": "100%"
+    },
+    {
+      "group": "paraphrase/rule",
+      "judgments": 448,
+      "gapDetection": "232/232 (100%)",
+      "falseAlarm": "144/216 (66.7%)",
+      "exactMatch": "58%"
+    },
+    {
+      "group": "standard/all",
+      "judgments": 624,
+      "gapDetection": "376/376 (100%)",
+      "falseAlarm": "0/248 (0%)",
+      "exactMatch": "92.8%"
+    },
+    {
+      "group": "standard/code",
+      "judgments": 176,
+      "gapDetection": "144/144 (100%)",
+      "falseAlarm": "0/32 (0%)",
+      "exactMatch": "99.4%"
+    },
+    {
+      "group": "standard/rule",
+      "judgments": 448,
+      "gapDetection": "232/232 (100%)",
+      "falseAlarm": "0/216 (0%)",
+      "exactMatch": "90.2%"
+    }
+  ],
+  "missesByCriterion": {
+    "paraphrase | Clear thesis statement in the introduction": 32,
+    "paraphrase | Addresses a counterargument and responds to it": 32,
+    "paraphrase | Conclusion restates the thesis and explains its significance": 32,
+    "paraphrase | 행사 목적과 기대 효과가 명확한가": 24,
+    "paraphrase | 예상되는 반론과 한계를 다루었는가": 24
+  }
+}

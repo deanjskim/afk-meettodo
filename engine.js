@@ -252,7 +252,13 @@
         return hits >= 4 ? out("met", ev, `연결어 ${hits}개 사용`, "")
           : hits >= 2 ? out("partial", ev, `연결어 ${hits}개 사용`, concept.fix) : out("missing", "", `연결어 ${hits}개 사용`, concept.fix);
       }
-      const hits = scope.filter((x) => concept.draft.test(x));
+      let hits = scope.filter((x) => concept.draft.test(x));
+      // "예산 근거와 수치"처럼 기준에 구체적 대상이 있으면, 그 대상과 무관한 숫자 문장은 근거로 치지 않는다.
+      if (concept.name === "evidence") {
+        const generic = /^(근거|수치|사례|데이터|통계|제시|evidence|data|statistic|exampl|specific|support|claim|each|use|이|있)/;
+        const specific = Array.from(new Set(keywords(crit.text))).filter((k) => !generic.test(k) && (/[가-힣]/.test(k) ? k.length >= 2 : k.length >= 5));
+        if (specific.length) hits = hits.filter((x) => specific.some((k) => x.toLowerCase().includes(k)));
+      }
       if (hits.length) {
         const pick = bestSentence(hits, crit).sentence || hits[0];
         return out("met", pick, "관련 표현을 찾았어요", "");
