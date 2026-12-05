@@ -4,7 +4,12 @@
   const rubricIn = $("rubric-input"), draftIn = $("draft-input"), checkBtn = $("check-btn");
   const inputMsg = $("input-msg"), result = $("result"), list = $("result-list");
   const checklistOut = $("checklist-output"), checklistStatus = $("checklist-status");
-  let lastReport = null, prevSnapshot = null;
+  const swClock = $("sw-clock"), swToggle = $("sw-toggle-btn"), swReset = $("sw-reset-btn");
+  const swCompare = $("sw-compare"), swManualVal = $("sw-manual-val"), swToolVal = $("sw-tool-val");
+  const swSpeedup = $("sw-speedup"), swAvg = $("sw-avg");
+  const SW_KEY = "rubric_check_manual_times_v1";
+  let lastReport = null, prevSnapshot = null, lastToolMs = 0;
+  let swRunning = false, swStartAt = 0, swTimer = null, swLastManualSec = null;
 
   function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
 
@@ -99,10 +104,105 @@
     checkBtn.disabled = false;
     checkBtn.textContent = label;
     render(lastReport, ai ? "ai" : "rule");
-    const secs = (performance.now() - t0) / 1000;
+    const elapsedMs = Math.max(performance.now() - t0, 1);
+    lastToolMs = elapsedMs;
+    const secs = elapsedMs / 1000;
     $("timing").textContent = `⏱ 기준 ${lastReport.results.length}개를 ${secs < 0.1 ? "0.1초 이내에" : secs.toFixed(1) + "초 만에"} 점검했어요`;
+    renderStopwatch();
     $("result").scrollIntoView({ behavior: "smooth", block: "start" });
   });
+
+  function loadManualRecords() {
+    try {
+      const raw = localStorage.getItem(SW_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed.filter((x) => typeof x === "number" && x > 0) : [];
+    } catch (e) { return []; }
+  }
+
+  function saveManualRecords(arr) {
+    try { localStorage.setItem(SW_KEY, JSON.stringify(arr)); } catch (e) { /* storage unavailable */ }
+  }
+
+  function fmtDuration(sec) {
+    if (sec < 60) return sec.toFixed(1) + "초";
+    const mins = Math.floor(sec / 60);
+    const rem = (sec % 60).toFixed(1).padStart(4, "0");
+    return `${mins}분 ${rem}초`;
+  }
+
+  function fmtClock(ms) {
+    const totalTenths = Math.floor(ms / 100);
+    const tenths = totalTenths % 10;
+    const totalSec = Math.floor(totalTenths / 10);
+    const mins = String(Math.floor(totalSec / 60)).padStart(2, "0");
+    const secs = String(totalSec % 60).padStart(2, "0");
+    return `${mins}:${secs}.${tenths}`;
+  }
+
+  function renderStopwatch() {
+    const records = loadManualRecords();
+    const displayManual = swLastManualSec != null ? swLastManualSec : (records.length ? records[records.length - 1] : null);
+    if (displayManual != null && lastToolMs > 0) {
+      const toolSec = Math.max(lastToolMs / 1000, 0.01);
+      const ratio = displayManual / toolSec;
+      const ratioText = ratio >= 10 ? `${Math.round(ratio)}배 빠름` : `${ratio.toFixed(1)}배 빠름`;
+      swManualVal.textContent = fmtDuration(displayManual);
+      swToolVal.textContent = toolSec < 0.1 ? `${toolSec.toFixed(2)}초` : `${toolSec.toFixed(1)}초`;
+      swSpeedup.textContent = ratioText;
+      swCompare.classList.remove("hidden");
+    } else {
+      swCompare.classList.add("hidden");
+    }
+
+    if (records.length > 0) {
+      const avgSec = records.reduce((a, b) => a + b, 0) / records.length;
+      const toolSec = Math.max(lastToolMs / 1000, 0.01);
+      const avgRatio = lastToolMs > 0 ? (avgSec / toolSec) : null;
+      const avgRatioLabel = avgRatio != null ? ` (도구 대비 평균 ${avgRatio >= 10 ? Math.round(avgRatio) : avgRatio.toFixed(1)}배 빠름)` : "";
+      swAvg.textContent = `저장된 직접 점검 평균 (${records.length}회): ${fmtDuration(avgSec)}${avgRatioLabel}`;
+      swAvg.classList.remove("hidden");
+      swReset.classList.remove("hidden");
+    } else {
+      swAvg.classList.add("hidden");
+      swReset.classList.add("hidden");
+    }
+  }
+
+  swToggle.addEventListener("click", () => {
+    if (!swRunning) {
+      swRunning = true;
+      swStartAt = performance.now();
+      swToggle.textContent = "정지";
+      swToggle.className = "btn primary";
+      swTimer = setInterval(() => {
+        swClock.textContent = fmtClock(performance.now() - swStartAt);
+      }, 100);
+    } else {
+      swRunning = false;
+      clearInterval(swTimer);
+      swTimer = null;
+      const elapsedMs = Math.max(performance.now() - swStartAt, 100);
+      swClock.textContent = fmtClock(elapsedMs);
+      const sec = Math.max(0.1, Math.round((elapsedMs / 1000) * 10) / 10);
+      swLastManualSec = sec;
+      const records = loadManualRecords();
+      records.push(sec);
+      saveManualRecords(records);
+      swToggle.textContent = "다시 재기";
+      swToggle.className = "btn ghost";
+      renderStopwatch();
+    }
+  });
+
+  swReset.addEventListener("click", () => {
+    swLastManualSec = null;
+    swClock.textContent = "00:00.0";
+    saveManualRecords([]);
+    renderStopwatch();
+  });
+
+  renderStopwatch();
 
   $("checklist-btn").addEventListener("click", () => {
     if (!lastReport) return;

@@ -45,6 +45,34 @@
       </div>
     </div>
     <p class="trust">🔒 단어 · 글자 · 문단 · 출처 수는 <b>코드로 정확히</b> 셉니다. AI가 고른 인용문은 <b>초안에 실제로 있는지 대조</b>해서 없으면 버려요.</p>
+    <div id="stopwatch-card" class="card stopwatch-card">
+      <div class="sw-head">
+        <div>
+          <p class="label sw-title">⏱️ 내가 직접 점검하면 몇 분?</p>
+          <p class="hint">기준표를 보고 직접 점검할 때 걸리는 시간을 재고 도구 속도와 비교해 보세요.</p>
+        </div>
+        <div class="sw-controls">
+          <span id="sw-clock" class="sw-clock" aria-live="off">00:00.0</span>
+          <button id="sw-toggle-btn" class="btn ghost" type="button">시작</button>
+          <button id="sw-reset-btn" class="btn ghost sw-reset hidden" type="button">기록 지우기</button>
+        </div>
+      </div>
+      <div id="sw-compare" class="sw-compare hidden">
+        <div class="sw-stat">
+          <span class="sw-k">직접 점검</span>
+          <strong id="sw-manual-val">-</strong>
+        </div>
+        <div class="sw-stat">
+          <span class="sw-k">도구 점검</span>
+          <strong id="sw-tool-val">-</strong>
+        </div>
+        <div class="sw-stat sw-highlight">
+          <span class="sw-k">속도 비교</span>
+          <strong id="sw-speedup">-</strong>
+        </div>
+      </div>
+      <p id="sw-avg" class="hint hidden"></p>
+    </div>
     <div id="result-list"></div>
     <div class="card">
       <button id="checklist-btn" class="btn primary" type="button">수정 체크리스트 만들기</button>
