@@ -75,7 +75,7 @@
             <p class="detail">${esc(r.detail || "")}${r.exact ? '<span class="tag exact">코드로 정확히 계산</span>' : r.engine === "ai" ? '<span class="tag">AI 판정</span>' : '<span class="tag">규칙 추정</span>'}</p>
           </div>
         </div>
-        ${r.evidence ? `<div class="quote"><div class="quote-head"><small>📍 내 초안에서 찾은 근거 · 원문 대조 확인됨</small><button type="button" class="btn-jump" data-idx="${idx}" aria-label="초안에서 이 근거 문장 위치 보기">초안에서 보기</button></div>“${esc(r.evidence)}”</div>` : ""}
+        ${r.evidence ? `<div class="quote"><div class="quote-head"><small>📍 내 초안에서 찾은 근거 · 원문 대조 확인됨</small><button type="button" class="btn-jump" data-idx="${idx}" aria-label="${esc(r.criterion)} 근거 문장을 초안에서 보기">초안에서 보기</button></div>“${esc(r.evidence)}”</div>` : ""}
         ${r.fix ? `<p class="fix"><b>고칠 점</b> ${esc(r.fix)}</p>` : ""}
       </article>`).join("");
     list.querySelectorAll(".btn-jump").forEach((btn) => {
@@ -232,6 +232,7 @@
       swRunning = true;
       swStartAt = performance.now();
       swToggle.textContent = "정지";
+      swToggle.setAttribute("aria-label", "직접 점검 시간 스톱워치 정지");
       swToggle.className = "btn primary";
       swTimer = setInterval(() => {
         swClock.textContent = fmtClock(performance.now() - swStartAt);
@@ -248,6 +249,7 @@
       records.push(sec);
       saveManualRecords(records);
       swToggle.textContent = "다시 재기";
+      swToggle.setAttribute("aria-label", "직접 점검 시간 스톱워치 다시 측정 시작");
       swToggle.className = "btn ghost";
       renderStopwatch();
     }
@@ -260,6 +262,7 @@
     }
     swRunning = false;
     swToggle.textContent = "시작";
+    swToggle.setAttribute("aria-label", "직접 점검 시간 스톱워치 시작");
     swToggle.className = "btn ghost";
     swLastManualSec = null;
     swClock.textContent = "00:00.0";
