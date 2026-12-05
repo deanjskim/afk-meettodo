@@ -15,21 +15,7 @@ module.exports = async (req, res) => {
   const criteria = E.parseRubric(rubric);
   if (!criteria.length || !draft.trim()) return res.status(400).json({ error: "rubric and draft required" });
 
-  const list = criteria.map((c) => `${c.id}. ${c.text}`).join("\n");
-  const prompt = `You are a strict but fair grader. Judge the DRAFT against each RUBRIC criterion.
-Rules:
-- status: "met" (fully satisfied), "partial" (attempted but incomplete), "missing" (not present), or "review" (cannot be judged from text, e.g. formatting/spelling).
-- quote: copy ONE sentence from the DRAFT, character for character, that best supports your judgment. If nothing in the draft supports it, use "". Never invent or paraphrase quotes.
-- reason: one short sentence in Korean explaining the judgment.
-- fix: one short, concrete instruction in Korean for how to fix it ("" if met).
-- Do not judge word counts, character counts, paragraph counts, or number of sources; code handles those. For such criteria just return status "review".
-Return ONLY a JSON array: [{"id":1,"status":"met","quote":"...","reason":"...","fix":""}]
-
-RUBRIC:
-${list}
-
-DRAFT:
-${draft}`;
+  const prompt = E.buildPrompt(rubric, draft);
 
   const model = process.env.GEMINI_MODEL || "gemini-flash-latest";
   try {
@@ -59,7 +45,8 @@ ${draft}`;
       quote: E.quoteInDraft(x.quote || "", draft) ? String(x.quote) : "",
       quoteRejected: !!(x.quote && !E.quoteInDraft(x.quote, draft)),
       reason: String(x.reason || ""),
-      fix: String(x.fix || "")
+      fix: String(x.fix || ""),
+      example: String(x.example || "")
     })).filter((x) => x.id >= 1);
     return res.status(200).json({ items, engine: "gemini", model });
   } catch (e) {

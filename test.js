@@ -67,5 +67,18 @@ check(st(extra, 2) === "met", "purpose detected in first paragraph");
 check(st(extra, 3) === "met", "audience detected");
 check(st(extra, 4) === "met", "citationStyle detected");
 
+// Table-format rubrics (Canvas / Google Docs / Markdown) and priorities
+const table = E.parseRubric("Criteria\tRatings\tPts\nClear thesis statement\tFull marks\t20\nUses at least 3 sources\tFull marks\t15 pts\n| 기준 | 배점 |\n|---|---|\n| 반론을 다루었는가 | 10점 |");
+check(table.length === 3, "table rubric rows parsed, got " + table.length + " " + JSON.stringify(table));
+check(table[0].weight === 20 && table[1].weight === 15 && table[2].weight === 10, "table weights parsed");
+check(table[2].text === "반론을 다루었는가", "markdown table cell text");
+const pri = E.priorities(essay, 3);
+check(pri.length === 3 && pri[0].gain === 20, "top priority recovers 20 points, got " + JSON.stringify(pri.map((p) => [p.id, p.gain])));
+check(pri.every((p, i) => i === 0 || pri[i - 1].gain >= p.gain), "priorities sorted by gain");
+const ex = E.mergeAI(essay, [{ id: 3, status: "missing", quote: "", reason: "반론 없음", fix: "반론 추가", example: "Some critics argue that such tools make students dependent." }], SAMPLES.essay.draft);
+check(ex.results[2].example.startsWith("Some critics"), "AI example sentence kept");
+check(E.checklistText(ex).includes("예시:"), "checklist includes example sentence");
+check(E.buildPrompt(SAMPLES.essay.rubric, SAMPLES.essay.draft).includes("7. Grammar"), "shared prompt lists criteria");
+
 if (fail) { console.log(`${fail}/${n} failed`); process.exit(1); }
 console.log(`ALL PASS (${n} checks)`);

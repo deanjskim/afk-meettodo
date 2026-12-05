@@ -87,3 +87,18 @@ footer { margin-top: 24px; font-size: 12px; color: var(--muted); text-align: cen
   .summary { flex-direction: column; align-items: flex-start; gap: 8px; }
   .score-main { font-size: 28px; }
 }
+
+/* priorities, AI examples, pending state */
+.how { margin: 8px 0 0; font-size: 14px; color: var(--muted); }
+.priority { border-color: #c5d0fa; background: #f7f9ff; gap: 6px; }
+.priority-title { margin: 0; font-weight: 800; }
+.priority-list { margin: 0; padding-left: 0; list-style: none; display: grid; gap: 8px; }
+.priority-list li { display: flex; gap: 12px; align-items: flex-start; font-size: 15px; }
+.priority-list .gain { flex: none; min-width: 64px; text-align: center; font-weight: 800; color: #fff; background: var(--accent); border-radius: 999px; padding: 2px 10px; font-size: 13px; white-space: nowrap; }
+.priority-list .pfix { color: var(--muted); font-size: 14px; }
+.example { margin: 8px 0 0; padding: 8px 12px; border-radius: 10px; background: #f3f0ff; font-size: 14px; }
+.example b { color: #5f3dc4; margin-right: 4px; }
+.badge.pending { animation: pulse 1.4s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .badge.pending { animation: none; } }
+@media (max-width: 600px) { .priority-list li { flex-direction: column; gap: 4px; } }

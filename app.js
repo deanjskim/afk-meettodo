@@ -8,7 +8,8 @@
   const swCompare = $("sw-compare"), swManualVal = $("sw-manual-val"), swToolVal = $("sw-tool-val");
   const swSpeedup = $("sw-speedup"), swAvg = $("sw-avg");
   const SW_KEY = "rubric_check_manual_times_v1";
-  let lastReport = null, prevSnapshot = null, lastToolMs = 0;
+  let lastReport = null, prevSnapshot = null, lastToolMs = 0, runCounter = 0;
+  const snapshot = (report) => Object.fromEntries(report.results.map((r) => [r.id, r.status]));
   let swRunning = false, swStartAt = 0, swTimer = null, swLastManualSec = null;
 
   function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
@@ -26,7 +27,31 @@
   $("sample-resume-btn").addEventListener("click", () => loadSample("resume"));
   $("sample-report-btn").addEventListener("click", () => loadSample("report"));
 
-  async function askAI(rubric, draft) {
+  let samplePromise = null;
+  function getSample() {
+    if (!samplePromise) {
+      samplePromise = (window.claude && typeof window.claude.use === "function")
+        ? window.claude.use("sample").catch(() => null)
+        : Promise.resolve(null);
+    }
+    return samplePromise;
+  }
+
+  function withTimeout(promise, ms) {
+    return Promise.race([promise, new Promise((resolve) => setTimeout(() => resolve(null), ms))]);
+  }
+
+  async function askClaude(rubric, draft) {
+    const sample = await withTimeout(getSample(), 4000);
+    if (!sample) return null;
+    try {
+      const value = await withTimeout(sample.json(E.buildPrompt(rubric, draft), { modelTier: "quick" }), 30000);
+      const arr = Array.isArray(value) ? value : (value && Array.isArray(value.items) ? value.items : null);
+      return arr && arr.length ? arr : null;
+    } catch (e) { return null; }
+  }
+
+  async function askServer(rubric, draft) {
     if (location.protocol === "file:") return null;
     try {
       const ctrl = new AbortController();
@@ -39,7 +64,11 @@
     } catch (e) { return null; }
   }
 
-  function render(report, engine) {
+  async function askAI(rubric, draft) {
+    return (await askClaude(rubric, draft)) || (await askServer(rubric, draft));
+  }
+
+  function render(report, engine, baseline, aiPending) {
     const sum = report.summary, c = sum.counts, st = report.stats;
     result.classList.remove("hidden");
     if (sum.score != null) {
@@ -52,17 +81,17 @@
     $("counts").textContent = `✅ 충족 ${c.met} · ⚠️ 부분 ${c.partial} · ❌ 미충족 ${c.missing}` + (c.review ? ` · 👀 직접 확인 ${c.review}` : "");
     $("stats").textContent = `초안: ${st.words}단어 · ${st.chars}자(공백 포함) · ${st.paragraphs}문단 · 출처 ${st.citations.count}개`;
     const badge = $("engine-badge");
-    badge.textContent = engine === "ai" ? "✨ Gemini AI 판정 + 코드 계산" : "규칙 기반 판정 + 코드 계산";
-    badge.className = "badge" + (engine === "ai" ? "" : " rule");
+    badge.textContent = engine === "ai" ? "✨ AI 판정 + 코드 계산" : aiPending ? "규칙 판정 완료 · AI가 더 정밀하게 보는 중…" : "규칙 기반 판정 + 코드 계산";
+    badge.className = "badge" + (engine === "ai" ? "" : " rule") + (aiPending ? " pending" : "");
 
     const delta = $("delta");
-    if (prevSnapshot) {
-      const improved = report.results.filter((r) => prevSnapshot[r.id] && rank(r.status) > rank(prevSnapshot[r.id])).length;
-      const worse = report.results.filter((r) => prevSnapshot[r.id] && rank(r.status) < rank(prevSnapshot[r.id])).length;
+    if (baseline) {
+      const improved = report.results.filter((r) => baseline[r.id] && rank(r.status) > rank(baseline[r.id])).length;
+      const worse = report.results.filter((r) => baseline[r.id] && rank(r.status) < rank(baseline[r.id])).length;
       delta.textContent = `지난 점검 대비 개선 ${improved}개` + (worse ? ` · 나빠짐 ${worse}개` : "");
       delta.classList.remove("hidden");
     } else delta.classList.add("hidden");
-    prevSnapshot = Object.fromEntries(report.results.map((r) => [r.id, r.status]));
+    renderPriorities(report);
 
     const order = { missing: 0, partial: 1, review: 2, met: 3 };
     const items = report.results.slice().sort((a, b) => order[a.status] - order[b.status] || a.id - b.id);
@@ -77,6 +106,7 @@
         </div>
         ${r.evidence ? `<div class="quote"><div class="quote-head"><small>📍 내 초안에서 찾은 근거 · 원문 대조 확인됨</small><button type="button" class="btn-jump" data-idx="${idx}" aria-label="${esc(r.criterion)} 근거 문장을 초안에서 보기">초안에서 보기</button></div>“${esc(r.evidence)}”</div>` : ""}
         ${r.fix ? `<p class="fix"><b>고칠 점</b> ${esc(r.fix)}</p>` : ""}
+        ${r.example ? `<p class="example"><b>이렇게 써 보세요</b> ${esc(r.example)}</p>` : ""}
       </article>`).join("");
     list.querySelectorAll(".btn-jump").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -86,6 +116,20 @@
     });
     checklistOut.value = "";
     checklistStatus.classList.add("hidden");
+  }
+
+  function renderPriorities(report) {
+    const box = $("priority-box"), ol = $("priority-list");
+    const top = E.priorities(report, 3);
+    if (!top.length) {
+      ol.innerHTML = "";
+      $("priority-title").textContent = "🎉 모든 기준을 충족했어요. 오탈자만 확인하고 제출하세요";
+      box.classList.remove("hidden");
+      return;
+    }
+    $("priority-title").textContent = "점수를 가장 많이 올리는 수정";
+    ol.innerHTML = top.map((r) => `<li><span class="gain">${r.gain != null ? "+" + r.gain + "점" : E.STATUS_LABEL[r.status]}</span><span><b>${esc(r.criterion)}</b>${r.fix ? `<br><span class="pfix">${esc(r.fix)}</span>` : ""}</span></li>`).join("");
+    box.classList.remove("hidden");
   }
 
   function findQuoteRange(draftText, quote) {
@@ -152,22 +196,33 @@
       return;
     }
     inputMsg.classList.add("hidden");
-    checkBtn.disabled = true;
-    const label = checkBtn.textContent;
-    checkBtn.textContent = "점검 중…";
+    const runId = ++runCounter;
+    const baseline = prevSnapshot;
     const t0 = performance.now();
-    const ai = await askAI(rubric, draft);
-    lastReport = ai ? E.mergeAI(base, ai, draft) : base;
-    checkBtn.disabled = false;
-    checkBtn.textContent = label;
-    render(lastReport, ai ? "ai" : "rule");
-    const elapsedMs = Math.max(performance.now() - t0, 1);
-    lastToolMs = elapsedMs;
-    const secs = elapsedMs / 1000;
-    $("timing").textContent = `⏱ 기준 ${lastReport.results.length}개를 ${secs < 0.1 ? "0.1초 이내에" : secs.toFixed(1) + "초 만에"} 점검했어요`;
+    lastReport = base;
+    render(base, "rule", baseline, true);
+    const codeMs = Math.max(performance.now() - t0, 1);
+    lastToolMs = codeMs;
+    $("timing").textContent = `⏱ 기준 ${base.results.length}개를 ${codeMs < 100 ? "0.1초 이내에" : (codeMs / 1000).toFixed(1) + "초 만에"} 점검했어요`;
+    prevSnapshot = snapshot(base);
     renderStopwatch();
     $("result").scrollIntoView({ behavior: "smooth", block: "start" });
+
+    const ai = await askAI(rubric, draft);
+    if (runId !== runCounter) return; // a newer check started meanwhile
+    if (ai) {
+      lastReport = E.mergeAI(base, ai, draft);
+      render(lastReport, "ai", baseline, false);
+      prevSnapshot = snapshot(lastReport);
+      const aiSecs = (performance.now() - t0) / 1000;
+      $("timing").textContent = `⏱ 코드 점검 0.1초 이내 · AI 정밀 판정까지 ${aiSecs.toFixed(1)}초`;
+    } else {
+      const badge = $("engine-badge");
+      badge.textContent = "규칙 기반 판정 + 코드 계산";
+      badge.className = "badge rule";
+    }
   });
+
 
   function loadManualRecords() {
     try {

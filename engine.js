@@ -10,8 +10,22 @@
   function norm(s) { return String(s || "").replace(/\s+/g, " ").trim(); }
 
   // ---------- Rubric parsing ----------
+  const HEADER_CELL = /^(criteria|criterion|ratings?|pts|points|score|기준|평가\s*기준|평가\s*항목|항목|배점|점수|설명|description)$/i;
+  // Rows copied from a table (Canvas rubric, Google Docs, Markdown) → "first meaningful cell (points)".
+  function flattenTableRow(line) {
+    if (!/\t|\|/.test(line)) return line;
+    const cells = line.split(/\t|\|/).map((c) => c.trim()).filter(Boolean);
+    if (!cells.length || cells.every((c) => /^:?-{2,}:?$/.test(c))) return "";
+    if (cells.every((c) => HEADER_CELL.test(c))) return "";
+    const textCell = cells.find((c) => /[A-Za-z가-힣]{2,}/.test(c) && !HEADER_CELL.test(c)) || "";
+    const ptsCell = cells.slice().reverse().find((c) => /^(\d+(\.\d+)?)\s*(점|pts?|points?|%)?$/i.test(c));
+    if (!textCell) return "";
+    const pts = ptsCell ? parseFloat(ptsCell) : null;
+    return pts != null && !/[(\[（]\s*\d/.test(textCell) ? `- ${textCell} (${pts}점)` : `- ${textCell}`;
+  }
+
   function parseRubric(text) {
-    const lines = String(text || "").split(/\r?\n/).map((l) => l.trim()).filter((l) => l.length >= 3);
+    const lines = String(text || "").split(/\r?\n/).map((l) => flattenTableRow(l.trim())).filter((l) => l.length >= 3);
     const bulletRe = /^([-*•·▪︎◦]|\d+[.)]|[a-zA-Z][.)]|\[[ xX]?\])\s+/;
     const hasBullets = lines.some((l) => bulletRe.test(l));
     const picked = hasBullets ? lines.filter((l) => bulletRe.test(l)) : lines;
@@ -287,7 +301,8 @@
         detail = (detail ? detail + " · " : "") + "AI가 제시한 인용문이 원문에 없어 제외했어요";
       }
       if (status === "met" && !evidence) status = "partial";
-      return Object.assign({}, r, { status, evidence, detail, fix: status === "met" ? "" : String(a.fix || r.fix || "").trim(), engine: "ai" });
+      const example = status === "met" ? "" : String(a.example || "").trim().slice(0, 400);
+      return Object.assign({}, r, { status, evidence, detail, fix: status === "met" ? "" : String(a.fix || r.fix || "").trim(), example, engine: "ai" });
     });
     return Object.assign({}, base, { results, summary: summarize(results) });
   }
@@ -307,15 +322,50 @@
     return { counts, total: results.length, score, maxScore: total };
   }
 
+  // Fixes ranked by how many points they can recover (weight × missing share); unweighted rubrics rank missing before partial.
+  function priorities(report, n) {
+    const results = report.results.filter((r) => r.status === "missing" || r.status === "partial");
+    const known = report.results.filter((r) => r.weight != null);
+    const avg = known.length ? known.reduce((s, r) => s + r.weight, 0) / known.length : null;
+    return results.map((r) => {
+      const w = r.weight != null ? r.weight : avg;
+      const gain = w != null ? Math.round(w * (1 - STATUS_VALUE[r.status]) * 10) / 10 : null;
+      return Object.assign({}, r, { gain });
+    }).sort((a, b) => (b.gain ?? (b.status === "missing" ? 1 : 0.5)) - (a.gain ?? (a.status === "missing" ? 1 : 0.5)) || a.id - b.id)
+      .slice(0, n || 3);
+  }
+
   function checklistText(report) {
     const todo = report.results.filter((r) => r.status !== "met");
     const lines = ["📝 제출 전 수정 체크리스트", `충족 ${report.summary.counts.met}/${report.summary.total}개` + (report.summary.score != null ? ` · 예상 ${report.summary.score}/${report.summary.maxScore}점` : "")];
     if (!todo.length) lines.push("모든 기준을 충족했어요. 마지막으로 오탈자만 확인하세요!");
-    todo.forEach((r) => lines.push(`□ [${STATUS_LABEL[r.status]}] ${r.criterion}${r.fix ? " → " + r.fix : ""}`));
+    todo.forEach((r) => {
+      lines.push(`□ [${STATUS_LABEL[r.status]}] ${r.criterion}${r.fix ? " → " + r.fix : ""}`);
+      if (r.example) lines.push(`   예시: ${r.example}`);
+    });
     return lines.join("\n");
   }
 
-  const api = { parseRubric, analyzeDraft, checkAll, mergeAI, quoteInDraft, checklistText, STATUS_LABEL };
+  function buildPrompt(rubricText, draft) {
+    const list = parseRubric(rubricText).map((c) => `${c.id}. ${c.text}`).join("\n");
+    return `You are a strict but fair grader. Judge the DRAFT against each RUBRIC criterion.
+Rules:
+- status: "met" (fully satisfied), "partial" (attempted but incomplete), "missing" (not present), or "review" (cannot be judged from text, e.g. formatting/spelling).
+- quote: copy ONE sentence from the DRAFT, character for character, that best supports your judgment. If nothing in the draft supports it, use "". Never invent or paraphrase quotes.
+- reason: one short sentence in Korean explaining the judgment.
+- fix: one short, concrete instruction in Korean for how to fix it ("" if met).
+- example: if not met, ONE example sentence the writer could add, written in the same language as the DRAFT ("" if met).
+- Do not judge word counts, character counts, paragraph counts, or number of sources; code handles those. For such criteria return status "review".
+Return ONLY a JSON array: [{"id":1,"status":"met","quote":"...","reason":"...","fix":"","example":""}]
+
+RUBRIC:
+${list}
+
+DRAFT:
+${String(draft).slice(0, 20000)}`;
+  }
+
+  const api = { parseRubric, analyzeDraft, checkAll, mergeAI, quoteInDraft, checklistText, priorities, buildPrompt, STATUS_LABEL };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.RubricEngine = api;
 })(typeof window !== "undefined" ? window : globalThis);
