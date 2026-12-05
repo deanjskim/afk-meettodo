@@ -23,6 +23,8 @@
   $("sample-btn").addEventListener("click", () => loadSample("essay"));
   $("sample-proposal-btn").addEventListener("click", () => loadSample("proposal"));
   $("sample-hackathon-btn").addEventListener("click", () => loadSample("hackathon"));
+  $("sample-resume-btn").addEventListener("click", () => loadSample("resume"));
+  $("sample-report-btn").addEventListener("click", () => loadSample("report"));
 
   async function askAI(rubric, draft) {
     if (location.protocol === "file:") return null;
