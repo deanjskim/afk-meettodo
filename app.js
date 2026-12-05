@@ -1,0 +1,111 @@
+(function () {
+  const E = window.RubricEngine;
+  const $ = (id) => document.getElementById(id);
+  const rubricIn = $("rubric-input"), draftIn = $("draft-input"), checkBtn = $("check-btn");
+  const inputMsg = $("input-msg"), result = $("result"), list = $("result-list");
+  const checklistOut = $("checklist-output"), checklistStatus = $("checklist-status");
+  let lastReport = null, prevSnapshot = null;
+
+  function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+
+  function loadSample(key) {
+    const s = window.SAMPLES[key];
+    rubricIn.value = s.rubric;
+    draftIn.value = s.draft;
+    inputMsg.classList.add("hidden");
+    prevSnapshot = null;
+  }
+  $("sample-btn").addEventListener("click", () => loadSample("essay"));
+  $("sample-proposal-btn").addEventListener("click", () => loadSample("proposal"));
+  $("sample-hackathon-btn").addEventListener("click", () => loadSample("hackathon"));
+
+  async function askAI(rubric, draft) {
+    if (location.protocol === "file:") return null;
+    try {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 25000);
+      const r = await fetch("/api/check", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rubric, draft }), signal: ctrl.signal });
+      clearTimeout(t);
+      if (!r.ok) return null;
+      const d = await r.json();
+      return Array.isArray(d.items) && d.items.length ? d.items : null;
+    } catch (e) { return null; }
+  }
+
+  function render(report, engine) {
+    const sum = report.summary, c = sum.counts, st = report.stats;
+    result.classList.remove("hidden");
+    if (sum.score != null) {
+      $("score-main").textContent = `${sum.score} / ${sum.maxScore}점`;
+      $("score-sub").textContent = "예상 점수 (부분 충족은 절반으로 계산)";
+    } else {
+      $("score-main").textContent = `${c.met} / ${sum.total}`;
+      $("score-sub").textContent = "충족한 기준 수";
+    }
+    $("counts").textContent = `✅ 충족 ${c.met} · ⚠️ 부분 ${c.partial} · ❌ 미충족 ${c.missing}` + (c.review ? ` · 👀 직접 확인 ${c.review}` : "");
+    $("stats").textContent = `초안: ${st.words}단어 · ${st.chars}자(공백 포함) · ${st.paragraphs}문단 · 출처 ${st.citations.count}개`;
+    const badge = $("engine-badge");
+    badge.textContent = engine === "ai" ? "✨ Gemini AI 판정 + 코드 계산" : "규칙 기반 판정 + 코드 계산";
+    badge.className = "badge" + (engine === "ai" ? "" : " rule");
+
+    const delta = $("delta");
+    if (prevSnapshot) {
+      const improved = report.results.filter((r) => prevSnapshot[r.id] && rank(r.status) > rank(prevSnapshot[r.id])).length;
+      const worse = report.results.filter((r) => prevSnapshot[r.id] && rank(r.status) < rank(prevSnapshot[r.id])).length;
+      delta.textContent = `지난 점검 대비 개선 ${improved}개` + (worse ? ` · 나빠짐 ${worse}개` : "");
+      delta.classList.remove("hidden");
+    } else delta.classList.add("hidden");
+    prevSnapshot = Object.fromEntries(report.results.map((r) => [r.id, r.status]));
+
+    const order = { missing: 0, partial: 1, review: 2, met: 3 };
+    const items = report.results.slice().sort((a, b) => order[a.status] - order[b.status] || a.id - b.id);
+    list.innerHTML = items.map((r) => `
+      <article class="item ${r.status}">
+        <div class="item-head">
+          <span class="chip ${r.status}">${E.STATUS_LABEL[r.status]}</span>
+          <div>
+            <div class="crit">${esc(r.criterion)}${r.weight != null ? ` <span class="weight">(${r.weight}점)</span>` : ""}</div>
+            <p class="detail">${esc(r.detail || "")}${r.exact ? '<span class="tag exact">코드로 정확히 계산</span>' : r.engine === "ai" ? '<span class="tag">AI 판정</span>' : '<span class="tag">규칙 추정</span>'}</p>
+          </div>
+        </div>
+        ${r.evidence ? `<p class="quote"><small>📍 내 초안에서 찾은 근거 · 원문 대조 확인됨</small>“${esc(r.evidence)}”</p>` : ""}
+        ${r.fix ? `<p class="fix"><b>고칠 점</b> ${esc(r.fix)}</p>` : ""}
+      </article>`).join("");
+    checklistOut.value = "";
+    checklistStatus.classList.add("hidden");
+  }
+  function rank(s) { return { missing: 0, partial: 1, review: 1, met: 2 }[s]; }
+
+  checkBtn.addEventListener("click", async () => {
+    const rubric = rubricIn.value, draft = draftIn.value;
+    if (!rubric.trim() || !draft.trim()) {
+      inputMsg.textContent = "채점 기준표와 초안을 모두 넣어 주세요. 처음이라면 '샘플로 체험하기'를 눌러 보세요";
+      inputMsg.classList.remove("hidden");
+      return;
+    }
+    const base = E.checkAll(rubric, draft);
+    if (!base.criteria.length) {
+      inputMsg.textContent = "기준을 찾지 못했어요. 기준을 한 줄에 하나씩 적어 주세요";
+      inputMsg.classList.remove("hidden");
+      return;
+    }
+    inputMsg.classList.add("hidden");
+    checkBtn.disabled = true;
+    const label = checkBtn.textContent;
+    checkBtn.textContent = "점검 중…";
+    const ai = await askAI(rubric, draft);
+    lastReport = ai ? E.mergeAI(base, ai, draft) : base;
+    checkBtn.disabled = false;
+    checkBtn.textContent = label;
+    render(lastReport, ai ? "ai" : "rule");
+    $("result").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+
+  $("checklist-btn").addEventListener("click", () => {
+    if (!lastReport) return;
+    checklistOut.value = E.checklistText(lastReport);
+    checklistStatus.textContent = "체크리스트 완성! 복사해서 메모장이나 할 일 앱에 붙여넣으세요";
+    checklistStatus.classList.remove("hidden");
+    try { if (navigator.clipboard) navigator.clipboard.writeText(checklistOut.value).catch(() => {}); } catch (e) { /* shown in textarea anyway */ }
+  });
+})();

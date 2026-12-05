@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rubric Check — 제출 전 루브릭 셀프 채점</title>
+<meta name="description" content="채점 기준표와 초안을 붙여넣으면 기준별 충족 여부와 근거 문장, 수정할 점을 알려주는 제출 전 점검 도구">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="wrap">
+  <header class="hero">
+    <p class="eyebrow">Rubric Check</p>
+    <h1>제출 전에, 채점 기준표대로 다 했는지 확인하세요</h1>
+    <p class="sub">기준표와 초안을 붙여넣으면 기준마다 <b>충족 · 부분 충족 · 미충족</b>을 판정하고, 근거가 된 내 문장과 고칠 점을 보여줘요. 로그인도 설치도 필요 없어요.</p>
+  </header>
+
+  <section class="card">
+    <div class="row">
+      <button id="sample-btn" class="btn primary" type="button">샘플로 체험하기</button>
+      <button id="sample-proposal-btn" class="btn ghost" type="button">샘플: 학생회 제안서</button>
+      <button id="sample-hackathon-btn" class="btn ghost" type="button">샘플: 이 해커톤 루브릭</button>
+    </div>
+    <label class="label" for="rubric-input">채점 기준표 (루브릭)</label>
+    <textarea id="rubric-input" rows="7" placeholder="채점 기준을 한 줄에 하나씩 붙여넣으세요. 예: - 400-600 words (10 pts)"></textarea>
+    <label class="label" for="draft-input">내 초안</label>
+    <textarea id="draft-input" rows="10" placeholder="제출할 글을 붙여넣으세요. 참고문헌(Works Cited)까지 같이 넣으면 출처 수도 세어 드려요"></textarea>
+    <button id="check-btn" class="btn primary big" type="button">점검하기</button>
+    <p id="input-msg" class="msg hidden"></p>
+  </section>
+
+  <section id="result" class="hidden">
+    <div class="card summary">
+      <div class="score-box">
+        <p id="score-main" class="score-main"></p>
+        <p id="score-sub" class="score-sub"></p>
+      </div>
+      <div class="summary-side">
+        <p id="counts" class="counts"></p>
+        <p id="stats" class="stats"></p>
+        <p><span id="engine-badge" class="badge"></span> <span id="delta" class="delta hidden"></span></p>
+      </div>
+    </div>
+    <p class="trust">🔒 단어 · 글자 · 문단 · 출처 수는 <b>코드로 정확히</b> 셉니다. AI가 고른 인용문은 <b>초안에 실제로 있는지 대조</b>해서 없으면 버려요.</p>
+    <div id="result-list"></div>
+    <div class="card">
+      <button id="checklist-btn" class="btn primary" type="button">수정 체크리스트 만들기</button>
+      <p id="checklist-status" class="status hidden"></p>
+      <textarea id="checklist-output" rows="8" readonly placeholder="고칠 항목이 체크리스트로 정리돼요"></textarea>
+      <p class="hint">초안을 고친 뒤 위의 <b>점검하기</b>를 다시 누르면 지난 점검과 비교해 드려요.</p>
+    </div>
+  </section>
+
+  <footer>입력한 글은 점검에만 쓰이고 저장되지 않아요. · Rubric Check · 2026 DevFest AFK</footer>
+</main>
+<script src="engine.js"></script>
+<script src="samples.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
