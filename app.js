@@ -20,7 +20,18 @@
     draftIn.value = s.draft;
     inputMsg.classList.add("hidden");
     prevSnapshot = null;
+    updateMeta();
   }
+  function updateMeta() {
+    const n = rubricIn.value.trim() ? E.parseRubric(rubricIn.value).length : 0;
+    const st = E.analyzeDraft(draftIn.value);
+    const rm = $("rubric-meta"), dm = $("draft-meta");
+    if (rm) { rm.textContent = `기준 ${n}개 인식`; rm.classList.toggle("ok", n > 0); }
+    if (dm) { dm.textContent = `${st.words}단어 · ${st.chars}자 · 출처 ${st.citations.count}개`; dm.classList.toggle("ok", st.words > 0); }
+    checkBtn.classList.toggle("ready", n > 0 && st.words > 0);
+  }
+  rubricIn.addEventListener("input", updateMeta);
+  draftIn.addEventListener("input", updateMeta);
   $("sample-btn").addEventListener("click", () => loadSample("essay"));
   $("sample-proposal-btn").addEventListener("click", () => loadSample("proposal"));
   $("sample-hackathon-btn").addEventListener("click", () => loadSample("hackathon"));
@@ -95,7 +106,7 @@
 
     const order = { missing: 0, partial: 1, review: 2, met: 3 };
     const items = report.results.slice().sort((a, b) => order[a.status] - order[b.status] || a.id - b.id);
-    list.innerHTML = items.map((r, idx) => `
+    const card = (r, idx) => `
       <article class="item ${r.status}">
         <div class="item-head">
           <span class="chip ${r.status}">${E.STATUS_LABEL[r.status]}</span>
@@ -107,7 +118,11 @@
         ${r.evidence ? `<div class="quote"><div class="quote-head"><small>📍 내 초안에서 찾은 근거 · 원문 대조 확인됨</small><button type="button" class="btn-jump" data-idx="${idx}" aria-label="${esc(r.criterion)} 근거 문장을 초안에서 보기">초안에서 보기</button></div>“${esc(r.evidence)}”</div>` : ""}
         ${r.fix ? `<p class="fix"><b>고칠 점</b> ${esc(r.fix)}</p>` : ""}
         ${r.example ? `<p class="example"><b>이렇게 써 보세요</b> ${esc(r.example)}</p>` : ""}
-      </article>`).join("");
+      </article>`;
+    const todo = items.map((r, idx) => [r, idx]).filter(([r]) => r.status !== "met");
+    const done = items.map((r, idx) => [r, idx]).filter(([r]) => r.status === "met");
+    list.innerHTML = todo.map(([r, idx]) => card(r, idx)).join("") +
+      (done.length ? `<details class="met-group"><summary>✅ 충족한 기준 ${done.length}개 보기 (근거 문장 포함)</summary>${done.map(([r, idx]) => card(r, idx)).join("")}</details>` : "");
     list.querySelectorAll(".btn-jump").forEach((btn) => {
       btn.addEventListener("click", () => {
         const item = items[Number(btn.getAttribute("data-idx"))];

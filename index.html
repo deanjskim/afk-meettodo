@@ -13,24 +13,36 @@
 <main class="wrap">
   <header class="hero">
     <p class="eyebrow">Rubric Check</p>
-    <h1>제출 전에, 채점 기준표대로 다 했는지 확인하세요</h1>
-    <p class="sub">기준표와 초안을 붙여넣으면 기준마다 <b>충족 · 부분 충족 · 미충족</b>을 판정하고, 근거가 된 내 문장과 고칠 점을 보여줘요. 로그인도 설치도 필요 없어요.</p>
-    <p class="how">표로 된 루브릭(Canvas·구글 문서)도 그대로 복사해 붙여넣으면 돼요. 점검 결과에서 <b>점수를 가장 많이 올리는 수정</b>부터 알려 드려요.</p>
+    <h1>제출 전에, 빠뜨린 채점 기준을 찾아 드려요</h1>
+    <ol class="steps" aria-label="사용 방법">
+      <li><span>1</span>채점 기준표 붙여넣기</li>
+      <li><span>2</span>내 초안 붙여넣기</li>
+      <li><span>3</span>점검하기 → 고칠 것 Top 3</li>
+    </ol>
   </header>
 
-  <section class="card">
-    <div class="row">
+  <section class="card input-card">
+    <div class="sample-row">
       <button id="sample-btn" class="btn primary" type="button" aria-label="영어 에세이 샘플 루브릭과 초안 불러오기">샘플로 체험하기</button>
-      <button id="sample-proposal-btn" class="btn ghost" type="button" aria-label="학생회 행사 제안서 샘플 불러오기">샘플: 학생회 제안서</button>
-      <button id="sample-hackathon-btn" class="btn ghost" type="button" aria-label="2026 AFK 해커톤 루브릭과 기획서 샘플 불러오기">샘플: 이 해커톤 루브릭</button>
-      <button id="sample-resume-btn" class="btn ghost" type="button" aria-label="자기소개서 취업 샘플 불러오기">샘플: 자기소개서(취업)</button>
-      <button id="sample-report-btn" class="btn ghost" type="button" aria-label="회사 주간 보고서 샘플 불러오기">샘플: 회사 주간 보고서</button>
+      <span class="or">처음이라면 눌러 보세요 · 다른 예시</span>
+      <button id="sample-proposal-btn" class="chip-btn" type="button" aria-label="학생회 행사 제안서 샘플 불러오기">학생회 제안서</button>
+      <button id="sample-resume-btn" class="chip-btn" type="button" aria-label="자기소개서 취업 샘플 불러오기">자기소개서</button>
+      <button id="sample-report-btn" class="chip-btn" type="button" aria-label="회사 주간 보고서 샘플 불러오기">주간 보고서</button>
+      <button id="sample-hackathon-btn" class="chip-btn" type="button" aria-label="2026 AFK 해커톤 루브릭과 기획서 샘플 불러오기">이 해커톤 루브릭</button>
     </div>
-    <label class="label" for="rubric-input">채점 기준표 (루브릭)</label>
-    <textarea id="rubric-input" rows="7" placeholder="채점 기준을 한 줄에 하나씩 붙여넣으세요. 예: - 400-600 words (10 pts)"></textarea>
-    <label class="label" for="draft-input">내 초안</label>
-    <textarea id="draft-input" rows="10" placeholder="제출할 글을 붙여넣으세요. 참고문헌(Works Cited)까지 같이 넣으면 출처 수도 세어 드려요"></textarea>
-    <button id="check-btn" class="btn primary big" type="button" aria-label="입력한 채점 기준표로 내 초안 점검하기">점검하기</button>
+    <div class="two-col">
+      <div class="field">
+        <label class="label" for="rubric-input"><span class="num">1</span>채점 기준표</label>
+        <textarea id="rubric-input" rows="11" placeholder="채점 기준을 한 줄에 하나씩 붙여넣으세요. 표(Canvas·구글 문서)를 그대로 복사해도 돼요. 예: - 400-600 words (10 pts)"></textarea>
+        <p id="rubric-meta" class="meta">기준 0개</p>
+      </div>
+      <div class="field">
+        <label class="label" for="draft-input"><span class="num">2</span>내 초안</label>
+        <textarea id="draft-input" rows="11" placeholder="제출할 글을 붙여넣으세요. 참고문헌(Works Cited)까지 넣으면 출처 수도 세어 드려요"></textarea>
+        <p id="draft-meta" class="meta">0단어 · 0자</p>
+      </div>
+    </div>
+    <button id="check-btn" class="btn primary big wide" type="button" aria-label="입력한 채점 기준표로 내 초안 점검하기"><span class="num light">3</span>점검하기</button>
     <p id="input-msg" class="msg hidden" role="alert" aria-live="polite"></p>
   </section>
 
@@ -52,6 +64,13 @@
       <ol id="priority-list" class="priority-list"></ol>
     </div>
     <p class="trust">🔒 단어 · 글자 · 문단 · 출처 수는 <b>코드로 정확히</b> 셉니다. AI가 고른 인용문은 <b>초안에 실제로 있는지 대조</b>해서 없으면 버려요.</p>
+    <div id="result-list"></div>
+    <div class="card">
+      <button id="checklist-btn" class="btn primary" type="button" aria-label="미충족 및 부분 충족 항목으로 수정 체크리스트 만들기">수정 체크리스트 만들기</button>
+      <p id="checklist-status" class="status hidden" role="status" aria-live="polite"></p>
+      <textarea id="checklist-output" rows="8" readonly placeholder="고칠 항목이 체크리스트로 정리돼요"></textarea>
+      <p class="hint">초안을 고친 뒤 위의 <b>점검하기</b>를 다시 누르면 지난 점검과 비교해 드려요.</p>
+    </div>
     <div id="stopwatch-card" class="card stopwatch-card">
       <div class="sw-head">
         <div>
@@ -79,13 +98,6 @@
         </div>
       </div>
       <p id="sw-avg" class="hint hidden"></p>
-    </div>
-    <div id="result-list"></div>
-    <div class="card">
-      <button id="checklist-btn" class="btn primary" type="button" aria-label="미충족 및 부분 충족 항목으로 수정 체크리스트 만들기">수정 체크리스트 만들기</button>
-      <p id="checklist-status" class="status hidden" role="status" aria-live="polite"></p>
-      <textarea id="checklist-output" rows="8" readonly placeholder="고칠 항목이 체크리스트로 정리돼요"></textarea>
-      <p class="hint">초안을 고친 뒤 위의 <b>점검하기</b>를 다시 누르면 지난 점검과 비교해 드려요.</p>
     </div>
   </section>
 

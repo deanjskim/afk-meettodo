@@ -102,3 +102,25 @@ footer { margin-top: 24px; font-size: 12px; color: var(--muted); text-align: cen
 @keyframes pulse { 50% { opacity: .55; } }
 @media (prefers-reduced-motion: reduce) { .badge.pending { animation: none; } }
 @media (max-width: 600px) { .priority-list li { flex-direction: column; gap: 4px; } }
+
+/* v3: clearer first screen */
+.hero h1 { font-size: clamp(24px, 4vw, 32px); }
+.steps { list-style: none; padding: 0; margin: 12px 0 0; display: flex; flex-wrap: wrap; gap: 8px 18px; color: var(--muted); font-weight: 600; font-size: 15px; }
+.steps li { display: flex; align-items: center; gap: 8px; }
+.steps span, .num { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 12px; font-weight: 800; flex: none; }
+.num { margin-right: 6px; vertical-align: -4px; }
+.num.light { background: #fff; color: var(--accent); }
+.sample-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.or { color: var(--muted); font-size: 13px; margin: 0 2px; }
+.chip-btn { font: inherit; font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--text); cursor: pointer; }
+.chip-btn:hover, .chip-btn:focus-visible { border-color: var(--accent); color: var(--accent); }
+.two-col { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 14px; }
+.field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.meta { margin: 0; font-size: 12px; color: var(--muted); text-align: right; }
+.meta.ok { color: var(--met); font-weight: 700; }
+.btn.wide { align-self: stretch; width: 100%; font-size: 17px; padding: 15px; }
+.btn.ready { box-shadow: 0 0 0 4px rgba(47, 84, 235, .2); }
+.met-group { margin-top: 6px; }
+.met-group summary { cursor: pointer; font-weight: 700; color: var(--met); padding: 10px 4px; }
+.wrap { max-width: 1040px; }
+@media (max-width: 760px) { .two-col { grid-template-columns: minmax(0,1fr); } .or { width: 100%; } }
