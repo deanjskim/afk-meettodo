@@ -153,6 +153,9 @@
     { name: "flow", crit: /(transition|organiz|structure|coheren|flow|구성|흐름|연결|논리)/i,
       draft: /(however|moreover|furthermore|therefore|in addition|first|second|finally|as a result|그러나|또한|따라서|첫째|둘째|마지막으로|그 결과|이에 따라)/gi,
       fix: "문단 사이에 연결어(However, Therefore 등)를 넣어 흐름을 분명하게 하세요" },
+    { name: "citationStyle", crit: /(citation\s*style|reference\s*format|works\s*cited|bibliography|출처\s*형식|인용\s*형식|참고\s*문헌\s*형식)/i,
+      draft: /(works cited|references|bibliography|참고\s*문헌|참고\s*자료|\([A-Za-z가-힣]+,?\s*\d{4}\)|\[\d{1,3}\])/i,
+      fix: "본문 인용((저자, 연도) 또는 [번호])과 끝부분 참고문헌(Works Cited) 형식을 맞춰 적으세요" },
     { name: "mechanics", crit: /(grammar|spelling|mechanic|punctuation|문법|맞춤법|오탈자|형식|format|MLA|APA|font|폰트)/i, review: true,
       fix: "문법·형식은 직접 한 번 더 확인하세요" },
     { name: "evidence", crit: /(evidence|data|statistic|example|support|근거|사례|데이터|수치|통계)/i,
@@ -164,9 +167,6 @@
     { name: "audience", crit: /(audience|target\s*(reader|user|group)|readership|독자|대상\s*(독자|사용자)|타깃)/i,
       draft: /(for (students|readers|users|instructors|beginners|non-developers|teams)|target (audience|users)|독자|대상자|대학생|비개발자|직장인|사용자|학생회|참가자)/i,
       fix: "이 글이나 도구를 읽고 쓸 구체적인 대상(독자·사용자)을 본문에 명시하세요" },
-    { name: "citationStyle", crit: /(citation\s*style|reference\s*format|works\s*cited|bibliography|출처\s*형식|인용\s*형식|참고\s*문헌\s*형식)/i,
-      draft: /(works cited|references|bibliography|참고\s*문헌|참고\s*자료|\([A-Za-z가-힣]+,?\s*\d{4}\)|\[\d{1,3}\])/i,
-      fix: "본문 인용((저자, 연도) 또는 [번호])과 끝부분 참고문헌(Works Cited) 형식을 맞춰 적으세요" },
     { name: "title", crit: /(clear\s*title|descriptive\s*title|\btitle\b|제목|표제)/i, draft: null, where: "first",
       fix: "글 맨 첫 줄에 내용을 한눈에 보여 주는 제목을 따로 적어 주세요" }
   ];

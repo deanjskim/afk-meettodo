@@ -91,7 +91,12 @@
     if (!cleanQ) return null;
     const exactIdx = draftText.indexOf(cleanQ);
     if (exactIdx !== -1) return { start: exactIdx, end: exactIdx + cleanQ.length };
-    const tokens = cleanQ.split(/\s+/).filter(Boolean).map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+    const tokens = cleanQ
+      .split(/\s+/)
+      .filter(Boolean)
+      .map((t) =>
+        t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/[“”"']/g, "[“”\"']")
+      );
     if (!tokens.length) return null;
     const re = new RegExp(tokens.join("\\s+"));
     const m = re.exec(draftText);
@@ -115,7 +120,8 @@
     mirror.style.whiteSpace = "pre-wrap";
     mirror.style.wordWrap = "break-word";
     mirror.style.boxSizing = cs.boxSizing;
-    mirror.style.width = draftIn.clientWidth + "px";
+    mirror.style.width = draftIn.offsetWidth + "px";
+    mirror.style.border = cs.border;
     mirror.style.font = cs.font;
     mirror.style.padding = cs.padding;
     mirror.style.lineHeight = cs.lineHeight;
@@ -174,9 +180,10 @@
   }
 
   function fmtDuration(sec) {
-    if (sec < 60) return sec.toFixed(1) + "초";
-    const mins = Math.floor(sec / 60);
-    const rem = (sec % 60).toFixed(1).padStart(4, "0");
+    const rounded = Math.round(sec * 10) / 10;
+    if (rounded < 60) return rounded.toFixed(1) + "초";
+    const mins = Math.floor(rounded / 60);
+    const rem = (rounded % 60).toFixed(1).padStart(4, "0");
     return `${mins}분 ${rem}초`;
   }
 
