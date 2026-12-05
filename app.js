@@ -75,7 +75,7 @@
             <p class="detail">${esc(r.detail || "")}${r.exact ? '<span class="tag exact">코드로 정확히 계산</span>' : r.engine === "ai" ? '<span class="tag">AI 판정</span>' : '<span class="tag">규칙 추정</span>'}</p>
           </div>
         </div>
-        ${r.evidence ? `<div class="quote"><div class="quote-head"><small>📍 내 초안에서 찾은 근거 · 원문 대조 확인됨</small><button type="button" class="btn-jump" data-idx="${idx}">초안에서 보기</button></div>“${esc(r.evidence)}”</div>` : ""}
+        ${r.evidence ? `<div class="quote"><div class="quote-head"><small>📍 내 초안에서 찾은 근거 · 원문 대조 확인됨</small><button type="button" class="btn-jump" data-idx="${idx}" aria-label="초안에서 이 근거 문장 위치 보기">초안에서 보기</button></div>“${esc(r.evidence)}”</div>` : ""}
         ${r.fix ? `<p class="fix"><b>고칠 점</b> ${esc(r.fix)}</p>` : ""}
       </article>`).join("");
     list.querySelectorAll(".btn-jump").forEach((btn) => {

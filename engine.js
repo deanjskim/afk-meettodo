@@ -195,7 +195,9 @@
     const q = quantCheck(crit, stats);
     if (q) return q;
     const { body } = bodyAndRefs(draft);
-    const paras = splitParagraphs(body);
+    let paras = splitParagraphs(body);
+    // A short first line without sentence punctuation is a title, not the opening paragraph.
+    if (paras.length > 1 && !paras[0].includes("\n") && paras[0].length <= 40 && !/[.!?。]$/.test(paras[0])) paras = paras.slice(1);
     const sentences = splitSentences(body);
     const concept = CONCEPTS.find((c) => c.crit.test(crit.text));
     if (concept) {
@@ -203,6 +205,11 @@
       let scope = sentences;
       if (concept.where === "first" && paras[0]) scope = splitSentences(paras[0]);
       if (concept.where === "last" && paras.length) scope = splitSentences(paras[paras.length - 1]);
+      if (concept.name === "citationStyle") {
+        const lines = String(draft || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+        const hit = lines.find((l) => concept.draft.test(l));
+        return hit ? out("met", hit, "인용·참고문헌 표기를 찾았어요", "") : out("missing", "", "인용·참고문헌 표기를 찾지 못했어요", concept.fix);
+      }
       if (concept.name === "intro") {
         const first = paras[0] || "";
         return first.length > 80 ? out("met", splitSentences(first)[0] || "", "첫 문단에 도입부가 있어요", "")

@@ -30,10 +30,10 @@
     <label class="label" for="draft-input">내 초안</label>
     <textarea id="draft-input" rows="10" placeholder="제출할 글을 붙여넣으세요. 참고문헌(Works Cited)까지 같이 넣으면 출처 수도 세어 드려요"></textarea>
     <button id="check-btn" class="btn primary big" type="button">점검하기</button>
-    <p id="input-msg" class="msg hidden"></p>
+    <p id="input-msg" class="msg hidden" role="alert"></p>
   </section>
 
-  <section id="result" class="hidden">
+  <section id="result" class="hidden" aria-live="polite" aria-label="점검 결과">
     <div class="card summary">
       <div class="score-box">
         <p id="score-main" class="score-main"></p>
@@ -78,7 +78,7 @@
     <div id="result-list"></div>
     <div class="card">
       <button id="checklist-btn" class="btn primary" type="button">수정 체크리스트 만들기</button>
-      <p id="checklist-status" class="status hidden"></p>
+      <p id="checklist-status" class="status hidden" role="status"></p>
       <textarea id="checklist-output" rows="8" readonly placeholder="고칠 항목이 체크리스트로 정리돼요"></textarea>
       <p class="hint">초안을 고친 뒤 위의 <b>점검하기</b>를 다시 누르면 지난 점검과 비교해 드려요.</p>
     </div>
