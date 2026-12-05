@@ -64,7 +64,7 @@
 
     const order = { missing: 0, partial: 1, review: 2, met: 3 };
     const items = report.results.slice().sort((a, b) => order[a.status] - order[b.status] || a.id - b.id);
-    list.innerHTML = items.map((r) => `
+    list.innerHTML = items.map((r, idx) => `
       <article class="item ${r.status}">
         <div class="item-head">
           <span class="chip ${r.status}">${E.STATUS_LABEL[r.status]}</span>
@@ -73,11 +73,60 @@
             <p class="detail">${esc(r.detail || "")}${r.exact ? '<span class="tag exact">코드로 정확히 계산</span>' : r.engine === "ai" ? '<span class="tag">AI 판정</span>' : '<span class="tag">규칙 추정</span>'}</p>
           </div>
         </div>
-        ${r.evidence ? `<p class="quote"><small>📍 내 초안에서 찾은 근거 · 원문 대조 확인됨</small>“${esc(r.evidence)}”</p>` : ""}
+        ${r.evidence ? `<div class="quote"><div class="quote-head"><small>📍 내 초안에서 찾은 근거 · 원문 대조 확인됨</small><button type="button" class="btn-jump" data-idx="${idx}">초안에서 보기</button></div>“${esc(r.evidence)}”</div>` : ""}
         ${r.fix ? `<p class="fix"><b>고칠 점</b> ${esc(r.fix)}</p>` : ""}
       </article>`).join("");
+    list.querySelectorAll(".btn-jump").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const item = items[Number(btn.getAttribute("data-idx"))];
+        if (item && item.evidence) jumpToDraftQuote(item.evidence);
+      });
+    });
     checklistOut.value = "";
     checklistStatus.classList.add("hidden");
+  }
+
+  function findQuoteRange(draftText, quote) {
+    const cleanQ = String(quote || "").trim();
+    if (!cleanQ) return null;
+    const exactIdx = draftText.indexOf(cleanQ);
+    if (exactIdx !== -1) return { start: exactIdx, end: exactIdx + cleanQ.length };
+    const tokens = cleanQ.split(/\s+/).filter(Boolean).map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+    if (!tokens.length) return null;
+    const re = new RegExp(tokens.join("\\s+"));
+    const m = re.exec(draftText);
+    return m ? { start: m.index, end: m.index + m[0].length } : null;
+  }
+
+  function jumpToDraftQuote(quote) {
+    const text = draftIn.value;
+    const range = findQuoteRange(text, quote);
+    if (!range) return;
+    draftIn.scrollIntoView({ behavior: "smooth", block: "center" });
+    draftIn.focus();
+    draftIn.setSelectionRange(range.start, range.end);
+
+    // Measure pixel offset inside textarea using a hidden mirror div
+    const cs = getComputedStyle(draftIn);
+    const mirror = document.createElement("div");
+    mirror.style.position = "absolute";
+    mirror.style.visibility = "hidden";
+    mirror.style.pointerEvents = "none";
+    mirror.style.whiteSpace = "pre-wrap";
+    mirror.style.wordWrap = "break-word";
+    mirror.style.boxSizing = cs.boxSizing;
+    mirror.style.width = draftIn.clientWidth + "px";
+    mirror.style.font = cs.font;
+    mirror.style.padding = cs.padding;
+    mirror.style.lineHeight = cs.lineHeight;
+    mirror.textContent = text.slice(0, range.start);
+    const marker = document.createElement("span");
+    marker.textContent = "\u200b";
+    mirror.appendChild(marker);
+    document.body.appendChild(mirror);
+    const targetTop = Math.max(0, marker.offsetTop - draftIn.clientHeight / 3);
+    document.body.removeChild(mirror);
+    draftIn.scrollTop = targetTop;
   }
   function rank(s) { return { missing: 0, partial: 1, review: 1, met: 2 }[s]; }
 
@@ -196,6 +245,13 @@
   });
 
   swReset.addEventListener("click", () => {
+    if (swTimer) {
+      clearInterval(swTimer);
+      swTimer = null;
+    }
+    swRunning = false;
+    swToggle.textContent = "시작";
+    swToggle.className = "btn ghost";
     swLastManualSec = null;
     swClock.textContent = "00:00.0";
     saveManualRecords([]);

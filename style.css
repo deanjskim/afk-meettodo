@@ -61,7 +61,10 @@ textarea:focus { outline: 2px solid var(--accent); border-color: transparent; }
 .tag { font-size: 11px; font-weight: 800; padding: 1px 7px; border-radius: 6px; background: var(--review-bg); color: var(--review); margin-left: 6px; }
 .tag.exact { background: #e6fcf5; color: #087f5b; }
 .quote { margin: 8px 0 0; padding: 8px 12px; border-radius: 10px; background: #f8f9fc; border: 1px dashed var(--line); font-size: 14px; }
-.quote small { display: block; color: var(--met); font-weight: 700; font-size: 11px; margin-bottom: 2px; }
+.quote-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+.quote small { display: block; color: var(--met); font-weight: 700; font-size: 11px; }
+.btn-jump { font: inherit; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--accent); background: #fff; color: var(--accent); cursor: pointer; }
+.btn-jump:hover { background: var(--accent-soft); }
 .fix { margin: 8px 0 0; font-size: 14px; }
 .fix b { color: var(--accent); }
 .status { margin: 0; color: var(--met); font-weight: 700; }
