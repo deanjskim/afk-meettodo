@@ -157,7 +157,18 @@
       fix: "문법·형식은 직접 한 번 더 확인하세요" },
     { name: "evidence", crit: /(evidence|data|statistic|example|support|근거|사례|데이터|수치|통계)/i,
       draft: /(\d+(\.\d+)?\s*(%|percent|퍼센트|명|개|배|시간|분|원|만원|달러|세트|회|won|dollars?)|for example|for instance|according to|예를 들어|예컨대|조사에 따르면|결과에 따르면)/i,
-      fix: "주장마다 구체적인 수치나 사례를 하나 이상 붙이세요" }
+      fix: "주장마다 구체적인 수치나 사례를 하나 이상 붙이세요" },
+    { name: "purpose", crit: /(purpose|objective|aim|목적|취지)/i,
+      draft: /(in order to|aims? to|purpose of|objective is|this (proposal|report|paper) (proposes|aims)|목적(은|으로)|취지(는|로)|위해 .{0,30}(제안|기획|작성)|기대 효과)/i, where: "first",
+      fix: "첫 문단에 글이나 프로젝트의 목적과 기대 효과를 한 문장으로 분명하게 쓰세요" },
+    { name: "audience", crit: /(audience|target\s*(reader|user|group)|readership|독자|대상\s*(독자|사용자)|타깃)/i,
+      draft: /(for (students|readers|users|instructors|beginners|non-developers|teams)|target (audience|users)|독자|대상자|대학생|비개발자|직장인|사용자|학생회|참가자)/i,
+      fix: "이 글이나 도구를 읽고 쓸 구체적인 대상(독자·사용자)을 본문에 명시하세요" },
+    { name: "citationStyle", crit: /(citation\s*style|reference\s*format|works\s*cited|bibliography|출처\s*형식|인용\s*형식|참고\s*문헌\s*형식)/i,
+      draft: /(works cited|references|bibliography|참고\s*문헌|참고\s*자료|\([A-Za-z가-힣]+,?\s*\d{4}\)|\[\d{1,3}\])/i,
+      fix: "본문 인용((저자, 연도) 또는 [번호])과 끝부분 참고문헌(Works Cited) 형식을 맞춰 적으세요" },
+    { name: "title", crit: /(clear\s*title|descriptive\s*title|\btitle\b|제목|표제)/i, draft: null, where: "first",
+      fix: "글 맨 첫 줄에 내용을 한눈에 보여 주는 제목을 따로 적어 주세요" }
   ];
 
   const STOP = new Set("the a an and or of to in on for with is are be by as at that this it its from your their has have should must will can 및 의 을 를 이 가 은 는 에 에서 로 으로 와 과 한 있는 하는 했는가 하는가 있는가 되는가 여부 포함 대한 통해 모든 각".split(" "));
@@ -196,6 +207,13 @@
         const first = paras[0] || "";
         return first.length > 80 ? out("met", splitSentences(first)[0] || "", "첫 문단에 도입부가 있어요", "")
           : out("partial", splitSentences(first)[0] || "", "도입부가 짧아요", concept.fix);
+      }
+      if (concept.name === "title") {
+        const firstLine = String(body || "").split(/\r?\n/).map((l) => l.trim()).find(Boolean) || "";
+        if (!firstLine) return out("missing", "", "제목을 찾지 못했어요", concept.fix);
+        return (firstLine.length >= 4 && firstLine.length <= 70 && !/[.!?。]$/.test(firstLine))
+          ? out("met", firstLine, "첫 줄에 제목이 있어요", "")
+          : out("partial", splitSentences(firstLine)[0] || firstLine.slice(0, 60), "첫 줄이 독립된 제목 형식인지 확인하세요", concept.fix);
       }
       if (concept.name === "schedule") {
         const dateRe = /(\d{1,2}\s*월\s*\d{1,2}\s*일|\d{1,2}\/\d{1,2}|\d{1,2}\s*시|오전|오후|(mon|tues|wednes|thurs|fri|satur|sun)day|week \d|[월화수목금토일]요일)/i;

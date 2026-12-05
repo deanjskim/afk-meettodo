@@ -57,5 +57,15 @@ check(merged.results[0].engine === "ai" && st(merged, 1) === "met", "verified AI
 
 check(E.checklistText(essay).includes("□ [미충족]"), "checklist lists missing items");
 
+// Added concepts: purpose, audience, citationStyle, title
+const extra = E.checkAll(
+  "- 명확한 제목\n- 글의 목적 제시\n- 대상 독자 명시\n- 출처 형식 준수",
+  "AI 도우미 제안서\n\n본 제안서는 대학생 사용자를 위해 작성 목적은 과제 점검 시간 단축이다.\n\n참고문헌\nKim, 2024."
+);
+check(st(extra, 1) === "met", "title detected on first line");
+check(st(extra, 2) === "met", "purpose detected in first paragraph");
+check(st(extra, 3) === "met", "audience detected");
+check(st(extra, 4) === "met", "citationStyle detected");
+
 if (fail) { console.log(`${fail}/${n} failed`); process.exit(1); }
 console.log(`ALL PASS (${n} checks)`);
